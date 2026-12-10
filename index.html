@@ -5,7 +5,7 @@
 <!-- Game version: 1.74.1 | Deployment: 217 | Update both on every release, see README.md -->
 <meta name="game-version" content="1.74.1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>The Clicker Game!</title>
+<title>The RNG Game!</title>
 <link rel="icon" type="image/x-icon" href="images/ui/maksy.ico" id="favicon-link">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@400;500;600&family=Inter:wght@400;500;600&family=Roboto:ital,wght@1,600&display=swap" rel="stylesheet">
@@ -9881,6 +9881,9 @@
   /* The ring around the clicker takes the rarity color too */
   .avatar.rng-colored{ background:var(--rng-bg) !important; }
   .avatar.rng-rolling{ cursor:progress; }
+
+  /* The three start buttons stack in a column */
+  .auth-choice-list{ display:flex; flex-direction:column; gap:12px; }
 </style>
 </head>
 <body>
@@ -9912,8 +9915,21 @@
     <div class="title-layout">
       <img src="images/ui/appearchar.png" class="title-char" alt="">
       <div class="title-content">
-        <h1 class="title-heading">The Clicker Game!</h1>
+        <h1 class="title-heading">The RNG Game!</h1>
         <button class="auth-btn" id="title-play-btn">Play</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- THE RNG GAME: first choice after pressing Play -->
+  <div class="auth-screen" data-screen="start" id="screen-start">
+    <div class="auth-box">
+      <h1 class="auth-heading">How do you want to start?</h1>
+      <p class="auth-sub">Already play The Clicker Game? Use your Clicker account here.</p>
+      <div class="auth-choice-list">
+        <button class="auth-btn" id="start-clicker-btn">Log In via Clicker</button>
+        <button class="auth-btn secondary" id="start-login-btn">Log In</button>
+        <button class="auth-btn secondary" id="start-signup-btn">Sign Up</button>
       </div>
     </div>
   </div>
@@ -9976,6 +9992,19 @@
       <p class="auth-error" id="login-error" style="display:none;">Incorrect username or password.</p>
       <a href="#" class="auth-link" id="forgot-password-link">Forgot your password?</a>
       <a href="#" class="auth-link" id="make-account-link">Don't have an account? Sign up</a>
+    </div>
+  </div>
+
+  <!-- THE RNG GAME: log in with a Clicker Game account -->
+  <div class="auth-screen" data-screen="clicker-login" id="screen-clicker-login">
+    <div class="auth-box">
+      <h1 class="auth-heading">Log in via Clicker</h1>
+      <p class="auth-sub">Type your Clicker Game username and password. The first time, your name, profile picture and password are copied here.</p>
+      <input type="text" id="clicker-login-username-input" class="auth-input" placeholder="Clicker username" autocomplete="off">
+      <input type="password" id="clicker-login-password-input" class="auth-input" placeholder="Clicker password" autocomplete="off">
+      <button class="auth-btn" id="clicker-login-submit">Log In</button>
+      <p class="auth-error" id="clicker-login-error" style="display:none;">Incorrect username or password.</p>
+      <a href="#" class="auth-link" id="clicker-login-back-link">Back</a>
     </div>
   </div>
 
@@ -23442,7 +23471,7 @@
     { id: "shop", title: "Upgrade shop", desc: "Buy upgrades with your own currency. The price goes up each time.", files: [],
       code: "-- An upgrade you buy with your own currency. The price goes up each time.\n\nlocal crystals = game.cur\natt crystals.cur = \"Crystals\"\natt crystals.color = \"#c1aef0\"\n\nstorage.create(\"miners\", 0)\n\nlocal buy = game.action\natt buy.color = \"#c1aef0\"\n\nev.create(\"refresh\")\nwhen(ev.refresh)\n  local price = floor(10 * 1.2 ^ storage.miners)\n  att buy.action = \"Buy miner (\" .. format(price) .. \")\"\nend\n\nwhen(c.click)\n  crystals.add(1)\nend\n\nwhen(c.second)\n  crystals.add(storage.miners)\nend\n\nwhen(buy.click)\n  local price = floor(10 * 1.2 ^ storage.miners)\n  if crystals >= price then\n    crystals.subtract(price)\n    storage.miners.add(1)\n    print(\"You have \" .. storage.miners .. \" miners\")\n  else\n    print(\"You need \" .. format(price) .. \" crystals\")\n  end\n  do.ev.refresh\nend\n\ndo.ev.refresh\n" }
   ];
-  const CGC_VIBE_PROMPT = "You are writing a mod for \"The Clicker Game!\" in CGC (Clicker Game Code), a small Lua-like language that runs inside the game. Write ONLY valid CGC. Do not use JavaScript, Lua functions, tables, arrays or anything not listed below.\n\nMY MOD IDEA:\n[Describe your mod here. Example: a pet on the screen that gets hungry over time, and I feed it with a currency I earn by clicking.]\n\nWHAT TO GIVE ME\n1. One code block with the full CGC code.\n2. A list of every file the code uses from the Payload folder (pictures: .png .jpg .gif .webp, sounds: .mp3 .wav .ogg) and what each one should look or sound like. Use shapes and text instead of files when you can.\n\nHOW CGC RUNS\n- The code runs top to bottom once when the mod loads. After that, \"when\" blocks run every time their event happens.\n- Comments start with --\n- Text uses double quotes. Join text with .. like \"Score: \" .. var.score. Use \\n for a new line.\n- There are no functions, tables or for/while loops. Use events, variables and repeat instead.\n- One statement per line.\n\nPREFIXES\nc.        game events: c.load, c.click (the player clicks the game's clicker), c.tick (10 times a second), c.second, c.buy (shop purchase), c.prestige\ncv.       read-only outputs of game events: cv.click (clicks so far), cv.earned, cv.tick, cv.second, cv.buy (item name), cv.prestige, cv.mousex, cv.mousey (0 to 100, last object click)\nv.        game variables you can read: v.moneys, v.prestige, v.gems, v.clickpower, v.boosts, v.autoclickers, v.achievements, v.username, v.hour, v.muted, v.prestigecost\nvar.      your variables. Make them first: var.create(\"score\", 0)\nev.       your events. Make them first: ev.create(\"levelUp\")\nstorage.  like var, but saved to the player's account forever: storage.create(\"best\", 0)\nname.png  a file in the Payload folder, like canvas.cookie.png\n\nSTATEMENTS\nprint(\"text\")\nvar.create(\"name\", startValue)      ev.create(\"name\")      storage.create(\"name\", startValue)\nvar.score.add(1)   .subtract(1)   .multiply(2)   .divide(2)   .set(5)\n   (these math words also work on storage. variables, currencies and number locals)\nlocal name = value\nlocal group = objectA, objectB, objectC      (commas make a group, att on a group changes all of them)\nname = new value                            (changes an existing local)\natt object.attribute = value\nwhen(c.click) ... end\nwhen(ev.levelUp) ... end\nwhen(myObject.click) ... end                (object events: click, hover, leave, drop)\ndo.ev.levelUp                               (runs your event)\ndo.c.click                                  (clicks the game's clicker once)\ndo.c.prestige                               (opens the prestige window, only if the player qualifies)\nif condition then ... elseif condition then ... else ... end\nrepeat(5) ... end                           (max 1000)\nplay(obj)   stop(obj)   show(obj)   hide(obj)   remove(obj)\nEvery when, if and repeat needs its own end. A local made inside a block only exists inside it.\n\nOBJECTS\ncanvas.circle   canvas.rect   canvas.tri   canvas(\"some text\")\ncanvas.cookie.png    a picture from the Payload folder\ncanvas.pop.mp3       a sound object, play it with play(name)\ngame.action          a button in Stats > Mods next to Uninstall. Set its text with att btn.action = \"Text\" and use when(btn.click).\ngame.cur             a currency shown in Stats > Mods, saved automatically. Name it with att gold.cur = \"Gold\". Use it like a number: gold.add(1), if gold >= 10 then\nLimits: 400 objects, 12 actions and 8 currencies per mod.\n\nATTRIBUTES (set with att obj.name = value, read with obj.name)\npos.x, pos.y      0 to 100, percent of the screen. The middle of the object goes there. Default 50, 50 (center).\nsize.x, size.y    pixels, or text like \"100%\" for percent of the screen. \"size\" sets both.\nclickable, dragable, visible, loop      true or false\nscale (1 is normal), rotate (degrees), opacity (0 to 1), layer (higher draws on top, default 1), round (corner radius in pixels for rects and pictures)\ncolor             \"red\", \"#ff8800\" or \"rgb(255, 136, 0)\". Fill color for shapes, letter color for text.\ntext, fontsize    words on a shape or text object, and their size in pixels\nimage             swap a picture: \"other.png\"\nevent             \"levelUp\" makes clicking the object run ev.levelUp\nfile              a sound file. A clickable object with a file plays it when clicked.\nvolume (0 to 1), speed (1 normal, 2 twice as fast, negative plays it backwards)\nActions and currencies only have: action (or cur), color (yellow if not set), icon (a Payload picture). Actions can also have event.\n\nOPERATORS AND FUNCTIONS\n+ - * / % ^      == ~= < > <= >=      and or not      (false, nil, 0 and \"\" count as false)\nfloor(x) ceil(x) round(x, decimals) abs(x) min(a, b) max(a, b) sqrt(x) random(a, b) pick(a, b, c) format(n) text(x) number(x) upper(x) lower(x)\n\nRULES THE GAME ENFORCES (code that breaks them does nothing)\n- Moneys: only v.moneys.add(1) or v.moneys.add(v.clickpower), at most 15 times a second. v.moneys.subtract(n) only works if the player has n. Moneys can't be set, multiplied or divided.\n- Prestige only through do.c.prestige, and only if the player has enough moneys.\n- Gems can never be changed.\n- For any other kind of money, make your own with game.cur.\n\nSTYLE\n- Create every var, ev, storage and local above the lines that use it.\n- Use storage for progress the player should keep.\n- Add a short comment above each part so a kid can follow it.\n\nEXAMPLE OF VALID CGC\nlocal gold = game.cur\natt gold.cur = \"Gold\"\nstorage.create(\"bestStreak\", 0)\n\nlocal button = canvas.circle\natt button.pos.x = 90\natt button.pos.y = 85\natt button.size = 100\natt button.color = \"#ff5da0\"\natt button.clickable = true\natt button.text = \"+1 Gold\"\n\nwhen(button.click)\n  gold.add(1)\n  if gold % 10 == 0 then\n    print(\"You have \" .. format(gold) .. \" gold!\")\n  end\nend\n";
+  const CGC_VIBE_PROMPT = "You are writing a mod for \"The RNG Game!\" in CGC (Clicker Game Code), a small Lua-like language that runs inside the game. Write ONLY valid CGC. Do not use JavaScript, Lua functions, tables, arrays or anything not listed below.\n\nMY MOD IDEA:\n[Describe your mod here. Example: a pet on the screen that gets hungry over time, and I feed it with a currency I earn by clicking.]\n\nWHAT TO GIVE ME\n1. One code block with the full CGC code.\n2. A list of every file the code uses from the Payload folder (pictures: .png .jpg .gif .webp, sounds: .mp3 .wav .ogg) and what each one should look or sound like. Use shapes and text instead of files when you can.\n\nHOW CGC RUNS\n- The code runs top to bottom once when the mod loads. After that, \"when\" blocks run every time their event happens.\n- Comments start with --\n- Text uses double quotes. Join text with .. like \"Score: \" .. var.score. Use \\n for a new line.\n- There are no functions, tables or for/while loops. Use events, variables and repeat instead.\n- One statement per line.\n\nPREFIXES\nc.        game events: c.load, c.click (the player clicks the game's clicker), c.tick (10 times a second), c.second, c.buy (shop purchase), c.prestige\ncv.       read-only outputs of game events: cv.click (clicks so far), cv.earned, cv.tick, cv.second, cv.buy (item name), cv.prestige, cv.mousex, cv.mousey (0 to 100, last object click)\nv.        game variables you can read: v.moneys, v.prestige, v.gems, v.clickpower, v.boosts, v.autoclickers, v.achievements, v.username, v.hour, v.muted, v.prestigecost\nvar.      your variables. Make them first: var.create(\"score\", 0)\nev.       your events. Make them first: ev.create(\"levelUp\")\nstorage.  like var, but saved to the player's account forever: storage.create(\"best\", 0)\nname.png  a file in the Payload folder, like canvas.cookie.png\n\nSTATEMENTS\nprint(\"text\")\nvar.create(\"name\", startValue)      ev.create(\"name\")      storage.create(\"name\", startValue)\nvar.score.add(1)   .subtract(1)   .multiply(2)   .divide(2)   .set(5)\n   (these math words also work on storage. variables, currencies and number locals)\nlocal name = value\nlocal group = objectA, objectB, objectC      (commas make a group, att on a group changes all of them)\nname = new value                            (changes an existing local)\natt object.attribute = value\nwhen(c.click) ... end\nwhen(ev.levelUp) ... end\nwhen(myObject.click) ... end                (object events: click, hover, leave, drop)\ndo.ev.levelUp                               (runs your event)\ndo.c.click                                  (clicks the game's clicker once)\ndo.c.prestige                               (opens the prestige window, only if the player qualifies)\nif condition then ... elseif condition then ... else ... end\nrepeat(5) ... end                           (max 1000)\nplay(obj)   stop(obj)   show(obj)   hide(obj)   remove(obj)\nEvery when, if and repeat needs its own end. A local made inside a block only exists inside it.\n\nOBJECTS\ncanvas.circle   canvas.rect   canvas.tri   canvas(\"some text\")\ncanvas.cookie.png    a picture from the Payload folder\ncanvas.pop.mp3       a sound object, play it with play(name)\ngame.action          a button in Stats > Mods next to Uninstall. Set its text with att btn.action = \"Text\" and use when(btn.click).\ngame.cur             a currency shown in Stats > Mods, saved automatically. Name it with att gold.cur = \"Gold\". Use it like a number: gold.add(1), if gold >= 10 then\nLimits: 400 objects, 12 actions and 8 currencies per mod.\n\nATTRIBUTES (set with att obj.name = value, read with obj.name)\npos.x, pos.y      0 to 100, percent of the screen. The middle of the object goes there. Default 50, 50 (center).\nsize.x, size.y    pixels, or text like \"100%\" for percent of the screen. \"size\" sets both.\nclickable, dragable, visible, loop      true or false\nscale (1 is normal), rotate (degrees), opacity (0 to 1), layer (higher draws on top, default 1), round (corner radius in pixels for rects and pictures)\ncolor             \"red\", \"#ff8800\" or \"rgb(255, 136, 0)\". Fill color for shapes, letter color for text.\ntext, fontsize    words on a shape or text object, and their size in pixels\nimage             swap a picture: \"other.png\"\nevent             \"levelUp\" makes clicking the object run ev.levelUp\nfile              a sound file. A clickable object with a file plays it when clicked.\nvolume (0 to 1), speed (1 normal, 2 twice as fast, negative plays it backwards)\nActions and currencies only have: action (or cur), color (yellow if not set), icon (a Payload picture). Actions can also have event.\n\nOPERATORS AND FUNCTIONS\n+ - * / % ^      == ~= < > <= >=      and or not      (false, nil, 0 and \"\" count as false)\nfloor(x) ceil(x) round(x, decimals) abs(x) min(a, b) max(a, b) sqrt(x) random(a, b) pick(a, b, c) format(n) text(x) number(x) upper(x) lower(x)\n\nRULES THE GAME ENFORCES (code that breaks them does nothing)\n- Moneys: only v.moneys.add(1) or v.moneys.add(v.clickpower), at most 15 times a second. v.moneys.subtract(n) only works if the player has n. Moneys can't be set, multiplied or divided.\n- Prestige only through do.c.prestige, and only if the player has enough moneys.\n- Gems can never be changed.\n- For any other kind of money, make your own with game.cur.\n\nSTYLE\n- Create every var, ev, storage and local above the lines that use it.\n- Use storage for progress the player should keep.\n- Add a short comment above each part so a kid can follow it.\n\nEXAMPLE OF VALID CGC\nlocal gold = game.cur\natt gold.cur = \"Gold\"\nstorage.create(\"bestStreak\", 0)\n\nlocal button = canvas.circle\natt button.pos.x = 90\natt button.pos.y = 85\natt button.size = 100\natt button.color = \"#ff5da0\"\natt button.clickable = true\natt button.text = \"+1 Gold\"\n\nwhen(button.click)\n  gold.add(1)\n  if gold % 10 == 0 then\n    print(\"You have \" .. format(gold) .. \" gold!\")\n  end\nend\n";
 
   /* ---------- CGC TEMPLATES ----------
      The Templates menu in the code box. Files a template needs are drawn
@@ -23646,9 +23675,9 @@
       connectorSteps: [
         'Open ChatGPT, go to Settings, then Apps & Connectors.',
         'Open Advanced settings and turn on Developer mode.',
-        'Click Create, name it The Clicker Game and paste the connector link.',
+        'Click Create, name it The RNG Game and paste the connector link.',
         'Pick No authentication and create it.',
-        'In a chat, click + and turn The Clicker Game on.'
+        'In a chat, click + and turn The RNG Game on.'
       ] },
     { id: 'copilot', name: 'Copilot', color: '#7cc7ff', maker: 'Microsoft',
       chatUrl: 'https://copilot.microsoft.com/',
@@ -23669,7 +23698,7 @@
         'Click Add to Claude. Claude opens in a new tab with the name and link already filled in.',
         'Check the link is the same as the one above, then click Continue.',
         'Leave it on "No sign-in", click Add, then click Connect.',
-        'In a chat, click +, then Connectors, and turn The Clicker Game on.'
+        'In a chat, click +, then Connectors, and turn The RNG Game on.'
       ] },
     { id: 'gemini', name: 'Gemini', color: '#c1aef0', maker: 'Google',
       chatUrl: 'https://gemini.google.com/app',
@@ -23969,7 +23998,7 @@
       </div>
 
       <h4>2. Connect ${esc(ai.name)} to the game</h4>
-      <p>A <strong>connector</strong> lets your AI app talk to The Clicker Game! by itself. It can read your mod, send new code and files straight into the editor, and see the test errors so it can fix them. You only add it once.</p>
+      <p>A <strong>connector</strong> lets your AI app talk to The RNG Game! by itself. It can read your mod, send new code and files straight into the editor, and see the test errors so it can fix them. You only add it once.</p>
       <label class="cgc-link-label" for="cgc-link-url-guide">The connector link</label>
       <div class="cgc-link-row">
         <input class="cgc-link-url" id="cgc-link-url-guide" readonly value="${esc(cgcConnectorUrl())}" aria-label="Connector link">
@@ -24499,7 +24528,7 @@ ${hasCode
   // box with the name and connector link already typed in, so nothing has to be pasted.
   function cgcClaudeAddUrl(){
     return 'https://claude.ai/customize/connectors?modal=add-custom-connector'
-      + '&connectorName=' + encodeURIComponent('The Clicker Game')
+      + '&connectorName=' + encodeURIComponent('The RNG Game')
       + '&connectorUrl=' + encodeURIComponent(cgcConnectorUrl());
   }
 
@@ -24693,7 +24722,7 @@ ${hasCode
   function cgcLinkPanelHtml(){
     const esc = escapeChatHtml;
     const code = cgcLinkPretty(cgcLinkCode());
-    const say = `Use The Clicker Game connector. My connect code is ${code}. Make a mod or resource pack that `;
+    const say = `Use The RNG Game connector. My connect code is ${code}. Make a mod or resource pack that `;
     const steps = cgcLink.steps.length
       ? `<ul class="cgc-helper-steps" role="status">${cgcLink.steps.map(st => `<li class="${st.kind}">${esc(st.text)}</li>`).join('')}</ul>` : '';
     let live;
@@ -24739,7 +24768,7 @@ ${hasCode
     on('cgc-link-url-copy', (el) => cgcLinkCopy(cgcConnectorUrl(), el, 'Copy link'));
     on('cgc-link-add-claude', () => window.open(cgcClaudeAddUrl(), '_blank', 'noopener'));
     on('cgc-link-code-copy', (el) => cgcLinkCopy(code, el, 'Copy code'));
-    on('cgc-link-say-copy', (el) => cgcLinkCopy(`Use The Clicker Game connector. My connect code is ${code}. Make a mod or resource pack that `, el, 'Copy'));
+    on('cgc-link-say-copy', (el) => cgcLinkCopy(`Use The RNG Game connector. My connect code is ${code}. Make a mod or resource pack that `, el, 'Copy'));
     on('cgc-link-code-new', () => { cgcLinkNewCode(); cgcLink.steps = []; cgcLinkStart(); });
     on('cgc-link-listen', () => { if (cgcLink.listening) { cgcLinkStop(); cgcRenderHelper(); } else cgcLinkStart(); });
     on('cgc-link-undo', cgcLinkUndo);
@@ -26737,7 +26766,7 @@ ${hasCode
     const manifest = {
       format: 'cga',
       formatVersion: CGA_VERSION,
-      game: 'The Clicker Game!',
+      game: 'The RNG Game!',
       exportedBy: currentUsername || '',
       exportedAt: new Date().toISOString(),
       name: d.name || '',
@@ -27461,6 +27490,11 @@ ${hasCode
   // Replace YOUR-PROJECT-REF with the part before .supabase.co in your Project URL.
   const SHEET_API_URL = 'https://ttofzdqwxfskjedvqxkm.supabase.co/functions/v1/api';
 
+  // THE RNG GAME: the Clicker Game's own API. "Log In via Clicker" asks it to check a Clicker
+  // username and password. SHEET_API_URL above is this game's API (where RNG accounts live).
+  // They are the same address right now. Point SHEET_API_URL at the RNG project to split them.
+  const CLICKER_API_URL = 'https://ttofzdqwxfskjedvqxkm.supabase.co/functions/v1/api';
+
   // PASSWORD RESET (1.32.0): email + forgot-password live in a separate edge
   // function called "reset". Same server, /api swapped for /reset.
   const RESET_API_URL = SHEET_API_URL.replace(/\/api\/?$/, '/reset');
@@ -27500,6 +27534,17 @@ ${hasCode
       console.warn('API request failed (' + payload.action + '):', e && e.message ? e.message : e);
       throw e;
     }
+  }
+
+  // THE RNG GAME: same as sheetRequest, but talks to the Clicker Game's API
+  async function clickerRequest(payload){
+    if (offlineMode) throw new Error('offline');
+    const res = await fetch(CLICKER_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
   }
 
   function getSession(){
@@ -28534,7 +28579,7 @@ ${hasCode
     saveSiteNotifPrefs(prefs);
     renderSiteNotifUi();
     if (prefs.on) {
-      sendSiteNotification('', 'Notifications are on!', 'The Clicker Game! will tell you about the things you picked.', true);
+      sendSiteNotification('', 'Notifications are on!', 'The RNG Game! will tell you about the things you picked.', true);
       refreshNotificationCounts();
     }
   });
@@ -28553,7 +28598,7 @@ ${hasCode
   // and a web page has no way to see that. So the hint tells the player where to look.
   document.getElementById('edit-notif-test-btn').addEventListener('click', () => {
     const hint = document.getElementById('edit-notif-test-hint');
-    const shown = sendSiteNotification('', 'Test from The Clicker Game!', 'If you can see this, notifications work.', true);
+    const shown = sendSiteNotification('', 'Test from The RNG Game!', 'If you can see this, notifications work.', true);
     if (!shown) {
       hint.textContent = "This browser refused to show a notification. It may only allow them from installed apps.";
       return;
@@ -30579,7 +30624,7 @@ ${hasCode
      ------------------------------------------------- */
   const TUTORIAL_STEPS = [
     {
-      title: "Welcome to The Clicker Game!",
+      title: "Welcome to The RNG Game!",
       text: "So glad you're here! See that big emoji button at the top? That's your Clicker. Every time you tap it, you earn money, which you can use to buy upgrades, cosmetics, and more. Let's walk through the basics together!",
       emoji: '\ud83d\ude0a',
       corner: true,
@@ -31102,10 +31147,24 @@ ${hasCode
   // Title screen
   const titlePlayBtn = document.getElementById('title-play-btn');
   titlePlayBtn.addEventListener('click', () => {
+    showAuthScreen('start'); // THE RNG GAME: pick Log In via Clicker, Log In, or Sign Up
+  });
+
+  // THE RNG GAME: the three choices on the start screen
+  document.getElementById('start-signup-btn').addEventListener('click', () => {
+    // Sign Up is the old Play behavior: start the new account steps
     draftAccount = {};
     document.getElementById('username-input').value = '';
     document.getElementById('username-error').style.display = 'none';
     showAuthScreen('username');
+  });
+  document.getElementById('start-login-btn').addEventListener('click', () => {
+    document.getElementById('login-error').style.display = 'none';
+    showAuthScreen('login');
+  });
+  document.getElementById('start-clicker-btn').addEventListener('click', () => {
+    document.getElementById('clicker-login-error').style.display = 'none';
+    showAuthScreen('clicker-login');
   });
 
   // Username screen
@@ -31559,31 +31618,7 @@ ${hasCode
       }
 
       loginError.style.display = 'none';
-      currentUsername = result.account.username;
-      currentProfileIcon = result.account.profileIcon;
-      currentAuth = result.account.auth || 'none';
-      currentFont = result.account.font || 'Default';
-      currentDescription = result.account.description || '';
-      currentBannerImage = result.account.bannerImage || '';
-      currentVisits = result.account.visits || 0;
-      currentHideBirthday = !!result.account.hideBirthday;
-      rememberBirthday(result.account);
-      currentYoutube = result.account.youtube || '';
-      currentTiktok = result.account.tiktok || '';
-      currentTwitch = result.account.twitch || '';
-      currentDiscord = result.account.discord || '';
-      currentRoblox = result.account.roblox || '';
-      currentHideInstalledMods = !!result.account.hideInstalledMods;
-      currentAnonymousMods = !!result.account.anonymousMods;
-      currentCommissionsOpen = !!result.account.commissionsOpen;
-      SAVE_KEY = 'fallgamedev-clicker-save-' + currentUsername;
-      setSession(currentUsername, result.account.favColor, result.account.profileIcon, currentAuth, currentFont);
-
-      applyServerGameData(result.account);
-      applyAccountTheme(result.account.favColor);
-      hideAuthFlow();
-      startGame();
-      queueUnseenNotices(result.account);
+      enterGameWithAccount(result.account);
     } catch (e) {
       loginError.textContent = "Couldn't reach the database. Try again.";
       loginError.style.display = 'block';
@@ -31591,6 +31626,133 @@ ${hasCode
       loginSubmit.disabled = false;
       loginSubmit.textContent = 'Log In';
     }
+  });
+
+  // THE RNG GAME: everything that happens once an account has logged in successfully.
+  // Used by Log In and by Log In via Clicker, so both do exactly the same thing.
+  function enterGameWithAccount(account){
+    currentUsername = account.username;
+    currentProfileIcon = account.profileIcon;
+    currentAuth = account.auth || 'none';
+    currentFont = account.font || 'Default';
+    currentDescription = account.description || '';
+    currentBannerImage = account.bannerImage || '';
+    currentVisits = account.visits || 0;
+    currentHideBirthday = !!account.hideBirthday;
+    rememberBirthday(account);
+    currentYoutube = account.youtube || '';
+    currentTiktok = account.tiktok || '';
+    currentTwitch = account.twitch || '';
+    currentDiscord = account.discord || '';
+    currentRoblox = account.roblox || '';
+    currentHideInstalledMods = !!account.hideInstalledMods;
+    currentAnonymousMods = !!account.anonymousMods;
+    currentCommissionsOpen = !!account.commissionsOpen;
+    SAVE_KEY = 'fallgamedev-clicker-save-' + currentUsername;
+    setSession(currentUsername, account.favColor, account.profileIcon, currentAuth, currentFont);
+
+    applyServerGameData(account);
+    applyAccountTheme(account.favColor);
+    hideAuthFlow();
+    startGame();
+    queueUnseenNotices(account);
+  }
+
+  /* ---------- LOG IN VIA CLICKER ----------
+     The player types their Clicker Game username and password.
+       1. If that name already has an account in this game, we log in here (password must match).
+       2. If not, we ask the Clicker Game to check the password. If it is right, we copy the
+          name, profile picture and password into a new account here, then log in. */
+  const clickerLoginUsername = document.getElementById('clicker-login-username-input');
+  const clickerLoginPassword = document.getElementById('clicker-login-password-input');
+  const clickerLoginSubmit = document.getElementById('clicker-login-submit');
+  const clickerLoginError = document.getElementById('clicker-login-error');
+
+  function showClickerLoginError(text){
+    clickerLoginError.textContent = text;
+    clickerLoginError.style.display = 'block';
+  }
+
+  clickerLoginSubmit.addEventListener('click', async () => {
+    const name = clickerLoginUsername.value.trim();
+    const pw = clickerLoginPassword.value;
+    if (!name || !pw) return;
+
+    clickerLoginSubmit.disabled = true;
+    clickerLoginSubmit.textContent = 'Logging in...';
+    clickerLoginError.style.display = 'none';
+
+    try {
+      // Step 1: is this name already used in The RNG Game?
+      const check = await sheetRequest({ action: 'checkUsername', username: name });
+      let result;
+
+      if (check.exists) {
+        // Yes: a normal log in here. The password has to match.
+        result = await sheetRequest({ action: 'login', username: name, password: pw });
+      } else {
+        // No: ask the Clicker Game if the name and password are right
+        const clicker = await clickerRequest({ action: 'login', username: name, password: pw });
+        if (clicker.error === 'banned') { showBanNotice(clicker.ban); return; }
+        if (clicker.error || !clicker.success || !clicker.account) {
+          showClickerLoginError('Incorrect Clicker username or password.');
+          return;
+        }
+        const clickerAccount = clicker.account;
+
+        // Copy the name, profile picture and password into a new account here.
+        // (The favorite color and birthday come along because a new account needs them.)
+        const created = await sheetRequest({
+          action: 'register',
+          username: clickerAccount.username,
+          password: pw,
+          favColor: clickerAccount.favColor || '#6c5ce7',
+          birthday: clickerAccount.birthday || { month: 1, day: 1 },
+          profileIcon: clickerAccount.profileIcon,
+          clicks: 0,
+          clickBoostOwned: 0,
+          autoClickerOwned: 0,
+          dvdOwned: 0,
+          amogusOwned: 0,
+          amogusAlive: 0,
+          musicPlayerOwned: false,
+          cursorsOwned: false,
+          bgOwned: false,
+          offlineEarningsOwned: false,
+          iconModifierOwned: false,
+          autoKillOwned: false,
+          noobOwned: 0,
+          auth: 'none',
+          font: 'Default'
+        });
+        // "taken" means the account was made a moment ago, so a normal log in below still works
+        if (!created.success && created.error !== 'taken') {
+          showClickerLoginError("Something went wrong creating your account. Please try again.");
+          return;
+        }
+        result = await sheetRequest({ action: 'login', username: clickerAccount.username, password: pw });
+      }
+
+      if (result.error === 'banned') { showBanNotice(result.ban); return; }
+      if (result.error || !result.success) {
+        showClickerLoginError('Incorrect Clicker username or password.');
+        return;
+      }
+      enterGameWithAccount(result.account);
+    } catch (e) {
+      showClickerLoginError("Couldn't reach the database. Try again.");
+    } finally {
+      clickerLoginSubmit.disabled = false;
+      clickerLoginSubmit.textContent = 'Log In';
+    }
+  });
+  // Pressing Enter in either box does the same as the button
+  [clickerLoginUsername, clickerLoginPassword].forEach(input => {
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') clickerLoginSubmit.click(); });
+  });
+  document.getElementById('clicker-login-back-link').addEventListener('click', (e) => {
+    e.preventDefault();
+    showAuthScreen('start');
   });
 
   /* =====================================================================
