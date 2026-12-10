@@ -34386,9 +34386,9 @@ ${hasCode
 
     hideLoadingScreen();
     if (openedBefore === 0) {
-      showAuthScreen('title');
+      showAuthScreen('title');   // first visit: the title screen, then Play opens the start screen
     } else {
-      showAuthScreen('login');
+      showAuthScreen('start');   // THE RNG GAME: later visits go straight to Log In via Clicker / Log In / Sign Up
     }
   })();
 </script>
