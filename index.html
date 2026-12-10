@@ -7356,7 +7356,7 @@
     width:28px;
     height:28px;
     flex-shrink:0;
-    background:url('images/ui/money.png') center / contain no-repeat;
+    background:var(--chip-icon) center / contain no-repeat;
     filter:drop-shadow(0 2px 0 rgba(0,0,0,0.3));
   }
   body.light-mode .click-counter{
@@ -9832,6 +9832,56 @@
     }
   }
 </style>
+<!-- THE RNG GAME: chip icon (base64) + styles for the dice roll and the rarity colors -->
+<script>
+  // The chips icon, embedded so the game still shows it with no image file next to index.html.
+  const CHIP_ICON = 'data:image/png;base64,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';
+  // CSS can use it too: background:var(--chip-icon)
+  document.documentElement.style.setProperty('--chip-icon', 'url(' + CHIP_ICON + ')');
+  // Any <img data-chip> in the page markup gets the icon once the page has loaded.
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('img[data-chip]').forEach(img => { img.src = CHIP_ICON; });
+  });
+</script>
+<style id="rng-style">
+  /* The counter above the clicker: chip icon + number */
+  .click-counter .chip-icon{ width:22px; height:22px; vertical-align:-5px; margin-right:2px; }
+
+  /* The round face drawn on top of the clicker (dice while rolling, rarity emoji after) */
+  .avatar .rng-face{
+    position:absolute; inset:6px;            /* sits inside the gradient ring (the avatar has 6px padding) */
+    display:none;                            /* hidden until the first click */
+    align-items:center; justify-content:center;
+    border-radius:50%;
+    border:3px solid var(--ink);
+    box-sizing:border-box;
+    background:var(--rng-bg, #2b2347);       /* the rarity color is set from JavaScript */
+    font-size:54px; line-height:1;
+    z-index:2;
+    pointer-events:none;                     /* clicks pass through to the clicker itself */
+    user-select:none;
+  }
+  .avatar .rng-face.show{ display:flex; }
+
+  /* While rolling the dice wobbles and spins */
+  .avatar .rng-face.rolling .rng-emoji{ animation:rng-dice-spin .6s linear infinite; }
+  @keyframes rng-dice-spin{
+    0%  { transform:rotate(0deg)   scale(1);    }
+    50% { transform:rotate(180deg) scale(1.18); }
+    100%{ transform:rotate(360deg) scale(1);    }
+  }
+
+  /* When the result shows, the emoji pops in */
+  .avatar .rng-face.revealed .rng-emoji{ animation:rng-pop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes rng-pop{
+    0%  { transform:scale(.2) rotate(-25deg); opacity:0; }
+    100%{ transform:scale(1)  rotate(0deg);   opacity:1; }
+  }
+
+  /* The ring around the clicker takes the rarity color too */
+  .avatar.rng-colored{ background:var(--rng-bg) !important; }
+  .avatar.rng-rolling{ cursor:progress; }
+</style>
 </head>
 <body>
 
@@ -10046,7 +10096,7 @@
       </div>
       <div class="public-profile-mods" id="public-profile-mods"></div>
       <div class="public-profile-moneys">
-        <img src="images/ui/money.png" alt="Moneys">
+        <img data-chip alt="Chips">
         <span id="public-profile-clicks"></span>
       </div>
       <div class="public-profile-social-row" id="public-profile-social-row"></div>
@@ -10254,6 +10304,8 @@
     <div class="avatar" id="avatar">
       <img src="images/ui/profile.png" alt="FallGameDev profile picture">
       <span class="avatar-emoji" id="avatar-emoji"></span>
+      <!-- THE RNG GAME: shows the dice while rolling, then the rarity emoji -->
+      <div class="rng-face" id="rng-face" aria-hidden="true"><span class="rng-emoji" id="rng-emoji"></span></div>
     </div>
 
     <!-- GAMEPLAY EXTRAS (1.24.0): chips under the clicker. Each one is hidden until it has something to show. -->
@@ -10316,6 +10368,27 @@
 
 </div>
 
+<script>
+/* =====================================================================
+   GA STORAGE PREFIX
+   Every localStorage key in this game starts with "GA" followed by the
+   original name. Example: "fgd_current_user" is really saved as
+   "GAfgd_current_user". This block wraps getItem, setItem and removeItem,
+   so the rest of the code can keep using the plain names.
+   It must stay the FIRST thing in this script, before anything saves.
+   sessionStorage is left alone on purpose.
+   ===================================================================== */
+(function(){
+  const GA_PREFIX = 'GA';
+  const proto = Storage.prototype;
+  const rawGet = proto.getItem, rawSet = proto.setItem, rawRemove = proto.removeItem;
+  // Is this call on localStorage (and not sessionStorage)? Some browsers throw when storage is blocked.
+  function isLocal(store){ try { return store === window.localStorage; } catch (e) { return false; } }
+  proto.getItem    = function(key){ return rawGet.call(this, isLocal(this) ? GA_PREFIX + key : key); };
+  proto.setItem    = function(key, value){ return rawSet.call(this, isLocal(this) ? GA_PREFIX + key : key, value); };
+  proto.removeItem = function(key){ return rawRemove.call(this, isLocal(this) ? GA_PREFIX + key : key); };
+})();
+</script>
 <script>
   /* ---------- LOW PERFORMANCE MODE ---------- */
   const LOW_PERF_KEY = 'lowPerfMode';
@@ -10764,7 +10837,9 @@
   }
 
   function updateCounter(){
-    counterEl.textContent = game.clicks.toLocaleString() + (game.clicks === 1 ? ' click' : ' clicks');
+    // Chips are the currency now: icon + number + the word chip(s)
+    counterEl.innerHTML = '<img class="chip-icon" src="' + CHIP_ICON + '" alt=""> ' +
+      game.clicks.toLocaleString() + (game.clicks === 1 ? ' chip' : ' chips');
     if (game.clicks > 0) counterEl.classList.add('visible');
     checkAchievements();
   }
@@ -10787,12 +10862,159 @@
     return boosted;
   }
 
+  /* =====================================================================
+     THE RNG GAME
+     Clicking the clicker rolls the dice:
+       1. The clicker shows a spinning dice emoji for RNG_ROLL_MS (2 seconds).
+       2. The game picks a rarity. Rarer = fewer chances but MORE chips.
+       3. The clicker turns the rarity color and shows the rarity emoji.
+       4. The click pays: click power x rarity chips (boosts and combo still apply).
+     Your stats are saved on this device and sent to the API so the
+     rng_scores table can rank players (see rng-scores.sql).
+     ===================================================================== */
+  const RNG_ROLL_MS = 2000;        // how long the dice rolls
+  const RNG_RESULT_HOLD_MS = 0;    // how long the result stays on screen. 0 = until the next click
+  const RNG_SCORE_DELAY_MS = 4000; // wait this long after a roll before sending the score (saves requests)
+
+  // The rarity list. "chance" is out of 100 in total. "chips" is the multiplier for that roll.
+  // "emojis" is the list for that rarity. One of them is picked at random every time you land on it.
+  // Order matters: "rank" 1 is the most common, 6 is the rarest.
+  const RNG_RARITIES = [
+    { id: 'common',    name: 'Common',    emojis: ['😊', '🙂', '😂', '🥲', '😭', '😳', '🤬'], color: '#8d96a8', chance: 55,  chips: 1,   rank: 1 },
+    { id: 'uncommon',  name: 'Uncommon',  emojis: ['🥺', '🥶', '🥵', '💀', '😜', '🤓', '😏'], color: '#3ddc84', chance: 25,  chips: 2,   rank: 2 },
+    { id: 'rare',      name: 'Rare',      emojis: ['😎', '👿', '🫣', '🙂‍↕️', '🤑', '🤞', '🖕'], color: '#3b9cff', chance: 12,  chips: 5,   rank: 3 },
+    { id: 'epic',      name: 'Epic',      emojis: ['💎', '🔮', '💰', '💸', '📈', '💿', '📺'], color: '#a64dff', chance: 5,   chips: 15,  rank: 4 },
+    { id: 'legendary', name: 'Legendary', emojis: ['🏳️‍🌈', '🏳️‍⚧️', '🆒', '🔓'], color: '#ffc933', chance: 2.5, chips: 50,  rank: 5 },
+    { id: 'mythic',    name: 'Mythic',    emojis: ['🚡', '🕴️', '🫪'], color: '#ff4fa3', chance: 0.5, chips: 250, rank: 6 }
+  ];
+  const RNG_DICE_EMOJI = '\u{1F3B2}'; // the dice
+
+  const rngFaceEl  = document.getElementById('rng-face');
+  const rngEmojiEl = document.getElementById('rng-emoji');
+  let rngRolling = false;     // true during the 2 second roll, extra clicks are ignored
+  let rngHoldTimer = null;    // timer that hides the result (only used if RNG_RESULT_HOLD_MS > 0)
+  let rngScoreTimer = null;   // timer that sends the score to the API
+
+  function rngIsRolling(){ return rngRolling; }
+
+  // Pick a rarity by chance. We add up all the chances, roll a number, and walk the list.
+  function rngPickRarity(){
+    const total = RNG_RARITIES.reduce((sum, r) => sum + r.chance, 0);
+    let roll = Math.random() * total;
+    for (const r of RNG_RARITIES) {
+      if (roll < r.chance) return r;
+      roll -= r.chance;
+    }
+    return RNG_RARITIES[0]; // safety net, should never happen
+  }
+
+  // Start a roll. onDone(rarity) runs when the 2 seconds are over.
+  function rngStartRoll(onDone){
+    rngRolling = true;
+    clearTimeout(rngHoldTimer);
+    avatarEl.classList.add('rng-rolling');
+    // Dice phase: neutral dark face, spinning dice
+    rngFaceEl.style.removeProperty('--rng-bg');
+    rngFaceEl.className = 'rng-face show rolling';
+    rngEmojiEl.textContent = RNG_DICE_EMOJI;
+    setTimeout(() => {
+      const rarity = rngPickRarity();
+      // Result phase: rarity color + rarity emoji
+      avatarEl.style.setProperty('--rng-bg', rarity.color);
+      avatarEl.classList.add('rng-colored');
+      avatarEl.classList.remove('rng-rolling');
+      rngFaceEl.style.setProperty('--rng-bg', rarity.color);
+      rngFaceEl.className = 'rng-face show revealed';
+      rngEmojiEl.textContent = rarity.emojis[Math.floor(Math.random() * rarity.emojis.length)]; // random emoji from this rarity's list
+      avatarEl.title = rarity.name + ' (x' + rarity.chips + ' chips)';
+      rngRolling = false;
+      if (RNG_RESULT_HOLD_MS > 0) {
+        rngHoldTimer = setTimeout(() => {
+          rngFaceEl.className = 'rng-face';
+          avatarEl.classList.remove('rng-colored');
+          avatarEl.title = '';
+        }, RNG_RESULT_HOLD_MS);
+      }
+      onDone(rarity);
+    }, RNG_ROLL_MS);
+  }
+
+  /* ---------- RNG stats and score sending ---------- */
+  let rngStats = null;       // { rolls, chips, bestRank, bestRarity, counts }
+  let rngStatsUser = null;   // which account the stats above belong to
+  function rngStatsKey(){ return 'rngStats_' + String(currentUsername || 'guest').toLowerCase(); }
+  function rngLoadStats(){
+    const who = String(currentUsername || 'guest').toLowerCase();
+    if (rngStats && rngStatsUser === who) return rngStats;
+    rngStats = { rolls: 0, chips: 0, bestRank: 0, bestRarity: '', counts: {} };
+    try {
+      const saved = JSON.parse(localStorage.getItem(rngStatsKey()) || 'null');
+      if (saved && typeof saved === 'object') rngStats = Object.assign(rngStats, saved);
+    } catch (e) {}
+    rngStatsUser = who;
+    return rngStats;
+  }
+
+  // Count one finished roll
+  function rngRecordRoll(rarity, chipsEarned){
+    const s = rngLoadStats();
+    s.rolls += 1;
+    s.chips += Math.max(0, Math.round(chipsEarned || 0));
+    s.counts[rarity.id] = (s.counts[rarity.id] || 0) + 1;
+    if (rarity.rank > s.bestRank) { s.bestRank = rarity.rank; s.bestRarity = rarity.id; }
+    try { localStorage.setItem(rngStatsKey(), JSON.stringify(s)); } catch (e) {}
+    // Wait a little, then send. If more rolls happen, the timer starts over.
+    clearTimeout(rngScoreTimer);
+    rngScoreTimer = setTimeout(rngSendScore, RNG_SCORE_DELAY_MS);
+  }
+
+  // The message the "api" function understands (action saveRngScore, see rng-api-patch.ts)
+  function rngScorePayload(){
+    const s = rngLoadStats();
+    return {
+      action: 'saveRngScore',
+      username: currentUsername,
+      chips: s.chips,
+      rolls: s.rolls,
+      bestRank: s.bestRank,
+      bestRarity: s.bestRarity,
+      counts: s.counts
+    };
+  }
+  async function rngSendScore(){
+    // Guests, offline mode and rooms do not send scores
+    if (!currentUsername || offlineMode || roomSession) return;
+    try { await sheetRequest(rngScorePayload()); } catch (e) { /* the next roll tries again */ }
+  }
+  // If the tab is closed or hidden before the timer fires, send right away
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden' || !rngScoreTimer) return;
+    clearTimeout(rngScoreTimer); rngScoreTimer = null;
+    if (!currentUsername || offlineMode || roomSession) return;
+    try {
+      fetch(SHEET_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(rngScorePayload()),
+        keepalive: true // lets the request finish even while the page closes
+      });
+    } catch (e) {}
+  });
+
   avatarEl.addEventListener('click', () => {
+    if (rngIsRolling()) return; // the dice is still rolling, wait for it
     playSound(avatarClickSound()); // FURRY (1.74.0): the Furry icon has its own click sound
+    rngStartRoll(rarity => applyAvatarClick(rarity));
+  });
+
+  // Everything a click used to do, now run when the roll ends.
+  function applyAvatarClick(rarity){
     furryOnClick();
     // GAMEPLAY EXTRAS: fast clicking builds a combo that multiplies this click (see COMBO_TIERS).
     const comboMult = registerComboClick();
-    const earnedThisClick = earnClicks(game.clickPower * comboMult);
+    // The rarity multiplies the chips for this click (common x1 ... mythic x250)
+    const earnedThisClick = earnClicks(game.clickPower * comboMult * rarity.chips);
+    rngRecordRoll(rarity, earnedThisClick);
     if (roomSession) roomSession.taps += 1; // ROOMS: counts this player's own clicks for the Players list
     spawnClickNumber(earnedThisClick, lastEarnLucky, comboMult > 1);
     cgcFire('c.click', rt => ({ click: rt.cv.click + 1, earned: earnedThisClick })); // CGC
@@ -10814,7 +11036,7 @@
     if (game.effectsOwned && game.selectedEffect === 'shake') triggerScreenShake();
     if (game.effectsOwned && game.selectedEffect === 'bubbles') spawnClickBubbles();
     if (game.effectsOwned && game.selectedEffect === 'squish') triggerAvatarSquish();
-  });
+  }
 
   /* ---------- Z KEY (1.52.0) ----------
      Pressing Z does one click on the clicker, the same as clicking it with the mouse.
@@ -16582,7 +16804,7 @@
         <span class="leaderboard-name" data-username="${entry.username}" style="color:${authColor(entry.auth)}">${entry.username}${authBadge(entry.auth)}</span>
         <span class="leaderboard-stats">
           <span class="leaderboard-clicks">
-            <img src="images/ui/money.png" alt="Moneys">
+            <img src="${CHIP_ICON}" alt="Chips">
             ${Number(entry.clicks || 0).toLocaleString()}
           </span>
           ${hasPrestige ? `
@@ -16730,7 +16952,7 @@
           </div>
           <h2 class="stats-name" id="stats-name-click" style="color:${authColor(currentAuth)}">${currentUsername || 'Guest'}${authBadge(currentAuth)}</h2>
           <div class="stats-moneys">
-            <img src="images/ui/money.png" alt="Moneys">
+            <img src="${CHIP_ICON}" alt="Chips">
             <span>${game.clicks.toLocaleString()}</span>
           </div>
           <div class="stats-prestige">
@@ -31981,7 +32203,7 @@ ${hasCode
     return (d ? d + 'd ' : '') + questPad(h) + ':' + questPad(m) + ':' + questPad(sec);
   }
   function questRewardHtml(r){
-    return '<img src="images/ui/money.png" alt="" style="width:14px;height:14px;vertical-align:-2px;"> ' + questFmt(r.money) +
+    return '<img src="' + CHIP_ICON + '" alt="" style="width:14px;height:14px;vertical-align:-2px;"> ' + questFmt(r.money) +
       ' &nbsp;<img src="images/ui/gems.png" alt="" style="width:14px;height:14px;vertical-align:-2px;"> ' + r.gems;
   }
   function questShown(q){ return q.progress >= q.target ? q.target : Math.floor(q.progress); }
@@ -32694,7 +32916,7 @@ ${hasCode
           <button class="room-mini-btn" id="room-copy-code">Copy</button>
         </div>
         <div class="stats-moneys">
-          <img src="images/ui/money.png" alt="Clicks">
+          <img src="${CHIP_ICON}" alt="Chips">
           <span id="room-global-clicks">${game.clicks.toLocaleString()}</span>
         </div>
         <div class="room-global-label">Global clicks, shared by everyone here</div>
