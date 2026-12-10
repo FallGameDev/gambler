@@ -9882,6 +9882,9 @@
   .avatar.rng-colored{ background:var(--rng-bg) !important; }
   .avatar.rng-rolling{ cursor:progress; }
 
+  /* Rarest roll badge on a leaderboard row */
+  .leaderboard-stats .rng-best{ display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:800; padding:2px 8px; border-radius:999px; border:2px solid var(--ink); background:var(--rng-best,#8d96a8); color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.35); white-space:nowrap; }
+
   /* The three start buttons stack in a column */
   .auth-choice-list{ display:flex; flex-direction:column; gap:12px; }
 </style>
@@ -10702,6 +10705,10 @@
       megaBoostOwned: 0,
       turboClickerOwned: 0,
       luckyCharmOwned: false,
+      rngLuckLevel: 0,          // THE RNG GAME: Luck Multiplier upgrades bought
+      rngSpeedLevel: 0,         // THE RNG GAME: Roll Speed upgrades bought (each one is 0.1s faster)
+      rngAutoRollerOwned: false, // THE RNG GAME: Auto Roller bought
+      rngAutoRollerOn: true,    // THE RNG GAME: Auto Roller switched on
       headStartOwned: 0,
       prestigeMultOwned: 0,
       autoBuyerOwned: false,
@@ -10926,13 +10933,15 @@
 
   function rngIsRolling(){ return rngRolling; }
 
-  // Pick a rarity by chance. We add up all the chances, roll a number, and walk the list.
+  // Every rarity has a weight. Luck makes the rarer ones heavier (see rngRarityWeights below).
+  // We add up the weights, roll a number, and walk the list to find the winner.
   function rngPickRarity(){
-    const total = RNG_RARITIES.reduce((sum, r) => sum + r.chance, 0);
+    const weights = rngRarityWeights();
+    const total = weights.reduce((sum, w) => sum + w.weight, 0);
     let roll = Math.random() * total;
-    for (const r of RNG_RARITIES) {
-      if (roll < r.chance) return r;
-      roll -= r.chance;
+    for (const w of weights) {
+      if (roll < w.weight) return w.rarity;
+      roll -= w.weight;
     }
     return RNG_RARITIES[0]; // safety net, should never happen
   }
@@ -10965,7 +10974,7 @@
         }, RNG_RESULT_HOLD_MS);
       }
       onDone(rarity);
-    }, RNG_ROLL_MS);
+    }, rngRollMs()); // 2 seconds at first, faster with Roll Speed upgrades
   }
 
   /* ---------- RNG stats and score sending ---------- */
@@ -11007,7 +11016,8 @@
       rolls: s.rolls,
       bestRank: s.bestRank,
       bestRarity: s.bestRarity,
-      counts: s.counts
+      counts: s.counts,
+      upgrades: { luck: rngLuckLevel(), speed: rngSpeedLevel(), autoRoller: game.rngAutoRollerOwned ? 1 : 0 }
     };
   }
   async function rngSendScore(){
@@ -11029,6 +11039,157 @@
       });
     } catch (e) {}
   });
+
+  /* =====================================================================
+     RNG UPGRADES (the shop items)
+       Luck Multiplier : rarer rolls get more likely. Very expensive.
+       Roll Speed      : every level makes a roll 0.1 seconds shorter.
+                         At 0.1 seconds it is maxed out, no more buying.
+       Auto Roller     : rolls the dice for you again and again.
+     ===================================================================== */
+  const RNG_BASE_ROLL_MS = 2000;        // a roll with no upgrades
+  const RNG_MIN_ROLL_MS = 100;          // the fastest a roll can be (0.1 seconds)
+  const RNG_ROLL_STEP_MS = 100;         // how much each Roll Speed level takes off
+  const RNG_MAX_SPEED_LEVEL = (RNG_BASE_ROLL_MS - RNG_MIN_ROLL_MS) / RNG_ROLL_STEP_MS; // 19 levels
+  const RNG_LUCK_BASE_COST = 5000;      // price of the first Luck level (chips)
+  const RNG_LUCK_COST_GROWTH = 2.3;     // every level costs 2.3x more than the one before
+  const RNG_LUCK_BOOST = 0.25;          // see rngRarityWeights
+  const RNG_SPEED_BASE_COST = 150;      // price of the first Roll Speed level
+  const RNG_SPEED_COST_GROWTH = 1.45;   // every level costs 1.45x more
+  const RNG_AUTO_ROLLER_COST = 2500;    // one-time price
+  const RNG_AUTO_ROLL_CHECK_MS = 200;   // how often the Auto Roller checks if it can roll again
+
+  function rngLuckLevel(){ return Math.max(0, Math.floor(Number(game.rngLuckLevel) || 0)); }
+  function rngSpeedLevel(){ return Math.min(RNG_MAX_SPEED_LEVEL, Math.max(0, Math.floor(Number(game.rngSpeedLevel) || 0))); }
+  function rngRollMs(){ return Math.max(RNG_MIN_ROLL_MS, RNG_BASE_ROLL_MS - rngSpeedLevel() * RNG_ROLL_STEP_MS); }
+  function rngLuckCost(){ return Math.round(RNG_LUCK_BASE_COST * Math.pow(RNG_LUCK_COST_GROWTH, rngLuckLevel())); }
+  function rngSpeedCost(){ return Math.round(RNG_SPEED_BASE_COST * Math.pow(RNG_SPEED_COST_GROWTH, rngSpeedLevel())); }
+
+  // Chance weights with luck added. Common never changes. Every step up the rarity list gets
+  // an extra boost, so Mythic gains the most. Example: at luck level 4, Mythic is 6x heavier.
+  function rngRarityWeights(){
+    const level = rngLuckLevel();
+    return RNG_RARITIES.map(r => ({
+      rarity: r,
+      weight: r.chance * (1 + level * RNG_LUCK_BOOST * (r.rank - 1))
+    }));
+  }
+  // The real chance (in percent) of one rarity with the current luck, like "0.83"
+  function rngRarityPercent(id){
+    const weights = rngRarityWeights();
+    const total = weights.reduce((sum, w) => sum + w.weight, 0);
+    const found = weights.find(w => w.rarity.id === id);
+    return found ? Math.round(found.weight / total * 10000) / 100 : 0;
+  }
+
+  // Pay for an upgrade: take the chips, apply it, save, redraw the shop
+  function rngSpend(cost, applyUpgrade){
+    if (game.clicks < cost) return;
+    playSound('audio/sfx/money.mp3');
+    game.clicks -= cost;
+    applyUpgrade();
+    updateCounter();
+    saveGame();
+    syncToSheet();
+    rngQueueScoreSend(); // the api keeps the upgrade levels too
+    renderShop();
+  }
+  function buyRngLuck(){ rngSpend(rngLuckCost(), () => { game.rngLuckLevel = rngLuckLevel() + 1; }); }
+  function buyRngSpeed(){
+    if (rngSpeedLevel() >= RNG_MAX_SPEED_LEVEL) return; // maxed out
+    rngSpend(rngSpeedCost(), () => { game.rngSpeedLevel = rngSpeedLevel() + 1; });
+  }
+  function buyRngAutoRoller(){
+    if (game.rngAutoRollerOwned) return;
+    rngSpend(RNG_AUTO_ROLLER_COST, () => { game.rngAutoRollerOwned = true; game.rngAutoRollerOn = true; });
+  }
+  function toggleRngAutoRoller(){
+    game.rngAutoRollerOn = !(game.rngAutoRollerOn !== false); // flip on/off
+    saveGame();
+    renderShop();
+  }
+
+  // The Auto Roller: every 0.2 seconds, if no roll is running, start one (same as a click)
+  function rngAutoTick(){
+    if (!game.rngAutoRollerOwned || game.rngAutoRollerOn === false) return;
+    if (rngRolling || roomSession) return;
+    if (document.body.classList.contains('auth-active')) return; // still on the log in screens
+    rngStartRoll(rarity => applyAvatarClick(rarity));
+  }
+  setInterval(rngAutoTick, RNG_AUTO_ROLL_CHECK_MS);
+
+  // The three shop cards (the shop draws them in the "Upgrades" category)
+  function rngShopIcon(color, emoji){
+    return `<div class="shop-icon" style="--shop-icon-color:${color}" aria-hidden="true"><span style="font-size:24px;line-height:1;">${emoji}</span></div>`;
+  }
+  function rngShopCards(){
+    const luckCost = rngLuckCost();
+    const speedCost = rngSpeedCost();
+    const speedMaxed = rngSpeedLevel() >= RNG_MAX_SPEED_LEVEL;
+    const autoOwned = !!game.rngAutoRollerOwned;
+    const autoOn = game.rngAutoRollerOn !== false;
+    return [
+      { category: 'rng', html: `
+      <div class="shop-card">
+        ${rngShopIcon('#22c55e', '\u{1F340}')}
+        <div class="shop-info">
+          <h3>Luck Multiplier</h3>
+          <p>Makes rarer rolls more likely. Mythic chance right now: ${rngRarityPercent('mythic')}%. <span class="owned">Level: ${rngLuckLevel()}</span></p>
+        </div>
+        <button class="buy-btn" id="buy-luck" ${game.clicks < luckCost ? 'disabled' : ''}>Buy (${luckCost.toLocaleString()})</button>
+      </div>` },
+      { category: 'rng', html: `
+      <div class="shop-card">
+        ${rngShopIcon('#eab308', '\u26A1')}
+        <div class="shop-info">
+          <h3>Roll Speed</h3>
+          <p>Every level makes a roll 0.1 seconds shorter. Roll time: ${(rngRollMs() / 1000).toFixed(1)}s. <span class="owned">Level: ${rngSpeedLevel()} / ${RNG_MAX_SPEED_LEVEL}</span></p>
+        </div>
+        <button class="buy-btn" id="buy-rollspeed" ${speedMaxed || game.clicks < speedCost ? 'disabled' : ''}>${speedMaxed ? 'Maxed' : 'Buy (' + speedCost.toLocaleString() + ')'}</button>
+      </div>` },
+      { category: 'rng', html: `
+      <div class="shop-card">
+        ${rngShopIcon('#3b9cff', '\u{1F916}')}
+        <div class="shop-info">
+          <h3>Auto Roller</h3>
+          <p>One-time buy. Rolls the dice for you again and again, even when you are not clicking.${autoOwned ? ' <span class="owned">Owned</span>' : ''}</p>
+        </div>
+        ${autoOwned
+          ? `<button class="buy-btn" id="toggle-autoroller">${autoOn ? 'ON' : 'OFF'}</button>`
+          : `<button class="buy-btn" id="buy-autoroller" ${game.clicks < RNG_AUTO_ROLLER_COST ? 'disabled' : ''}>Buy (${RNG_AUTO_ROLLER_COST.toLocaleString()})</button>`}
+      </div>` }
+    ];
+  }
+  // Keeps the buy buttons lit up or greyed out while your chips change
+  function rngRefreshShopButtons(){
+    const luckBtn = document.getElementById('buy-luck');
+    if (luckBtn) { luckBtn.disabled = game.clicks < rngLuckCost(); luckBtn.textContent = 'Buy (' + rngLuckCost().toLocaleString() + ')'; }
+    const speedBtn = document.getElementById('buy-rollspeed');
+    if (speedBtn && rngSpeedLevel() < RNG_MAX_SPEED_LEVEL) { speedBtn.disabled = game.clicks < rngSpeedCost(); speedBtn.textContent = 'Buy (' + rngSpeedCost().toLocaleString() + ')'; }
+    const autoBtn = document.getElementById('buy-autoroller');
+    if (autoBtn) autoBtn.disabled = game.clicks < RNG_AUTO_ROLLER_COST;
+  }
+
+  // Ask the api for the saved upgrades (so they follow you to another device) and keep the higher levels
+  async function rngRestoreUpgrades(){
+    if (!currentUsername || offlineMode || roomSession) return;
+    try {
+      const result = await sheetRequest({ action: 'getRngScore', username: currentUsername });
+      if (!result || !result.success || !result.upgrades) return;
+      const saved = result.upgrades;
+      game.rngLuckLevel = Math.max(rngLuckLevel(), Math.floor(Number(saved.luck) || 0));
+      game.rngSpeedLevel = Math.max(rngSpeedLevel(), Math.min(RNG_MAX_SPEED_LEVEL, Math.floor(Number(saved.speed) || 0)));
+      if (Number(saved.autoRoller) > 0) game.rngAutoRollerOwned = true;
+      saveGame();
+      if (activeTab === 'shop') renderShop();
+    } catch (e) { /* no connection, the local save is used */ }
+  }
+
+  // Wait a little, then send the score and upgrades to the api
+  function rngQueueScoreSend(){
+    clearTimeout(rngScoreTimer);
+    rngScoreTimer = setTimeout(rngSendScore, RNG_SCORE_DELAY_MS);
+  }
 
   avatarEl.addEventListener('click', () => {
     if (rngIsRolling()) return; // the dice is still rolling, wait for it
@@ -11707,6 +11868,7 @@
 
   const SHOP_CATEGORIES = [
     { id: 'all', label: 'All' },
+    { id: 'rng', label: 'Upgrades' },
     { id: 'visuals', label: 'Visuals' },
     { id: 'customization', label: 'Customization' },
     { id: 'plain', label: 'Plain' },
@@ -11714,10 +11876,16 @@
     { id: 'limited', label: 'Limited' }
   ];
 
+  // THE RNG GAME: only these shop categories are for sale for now. "rng" is the new upgrades,
+  // "customization" is the preference items. The other items are still in the code but hidden.
+  // To bring one back, add its category here (and set SHOW_SPECIAL_SHOP_TABS for Prestige and Limited).
+  const SHOP_VISIBLE_CATEGORIES = ['rng', 'customization'];
+  const SHOW_SPECIAL_SHOP_TABS = false;
+
   const PRESTIGE_COST = 100000000;
 
   function renderShop(){
-    const cards = [
+    const allCards = [
       { category: 'plain', html: `
       <div class="shop-card clickboost-card">
         ${shopIconHTML('Click Boost')}
@@ -11915,11 +12083,15 @@
       </div>` }
     ];
 
-    const categoryBar = SHOP_CATEGORIES.filter(cat => cat.id !== 'prestige' && cat.id !== 'limited').map(cat =>
+    // THE RNG GAME: the upgrades come first, then only the visible categories are kept
+    const cards = rngShopCards().concat(allCards).filter(c => SHOP_VISIBLE_CATEGORIES.includes(c.category));
+    if (shopCategory !== 'all' && !SHOP_VISIBLE_CATEGORIES.includes(shopCategory)) shopCategory = 'all';
+
+    const categoryBar = SHOP_CATEGORIES.filter(cat => cat.id === 'all' || SHOP_VISIBLE_CATEGORIES.includes(cat.id)).map(cat =>
       `<button class="shop-category-btn${shopCategory === cat.id ? ' active' : ''}" data-category="${cat.id}">${cat.label}</button>`
     ).join('');
 
-    const prestigeTabBtn = `
+    const prestigeTabBtn = !SHOW_SPECIAL_SHOP_TABS ? '' : `
       <div class="shop-special-row">
       <div class="prestige-tab-row">
         <button class="shop-category-btn prestige-tab-btn${shopCategory === 'prestige' ? ' active' : ''}" data-category="prestige">✨ Prestige Shop</button>
@@ -12019,6 +12191,10 @@
     bind('buy-headstart', buyHeadStart);
     bind('buy-prestigemult', buyPrestigeMult);
     bind('buy-autobuyer', buyAutoBuyer);
+    bind('buy-luck', buyRngLuck);
+    bind('buy-rollspeed', buyRngSpeed);
+    bind('buy-autoroller', buyRngAutoRoller);
+    bind('toggle-autoroller', toggleRngAutoRoller);
     if (shopCategory === 'limited') bindLimitedShop();
   }
 
@@ -12055,7 +12231,11 @@
     { id: 'buy-headstart',    category: 'prestige',      available: () => (game.prestige || 0) >= headStartCost(),   owned: () => (game.headStartOwned || 0) > 0 },
     { id: 'buy-prestigemult', category: 'prestige',      available: () => (game.prestige || 0) >= prestigeMultCost(), owned: () => (game.prestigeMultOwned || 0) > 0 },
     { id: 'buy-autobuyer',    category: 'prestige',      available: () => !game.autoBuyerOwned && (game.prestige || 0) >= AUTO_BUYER_COST, owned: () => !!game.autoBuyerOwned }
-  ];
+  ].filter(item => SHOP_VISIBLE_CATEGORIES.includes(item.category)).concat([
+    { id: 'buy-luck',       category: 'rng', available: () => game.clicks >= rngLuckCost(), owned: () => false },
+    { id: 'buy-rollspeed',  category: 'rng', available: () => rngSpeedLevel() < RNG_MAX_SPEED_LEVEL && game.clicks >= rngSpeedCost(), owned: () => false },
+    { id: 'buy-autoroller', category: 'rng', available: () => !game.rngAutoRollerOwned && game.clicks >= RNG_AUTO_ROLLER_COST, owned: () => !!game.rngAutoRollerOwned }
+  ]);
   const SHOP_WATCH_MS = 1000;
   let shopSeenItems = null;
 
@@ -14117,7 +14297,11 @@
   const iconSelect = document.getElementById('icon-select');
   const faviconLink = document.getElementById('favicon-link');
 
+  // THE RNG GAME: the icon picker has no icons for now. Set this to false to bring them back.
+  const ICON_PICKER_EMPTY = true;
+
   function renderIconOption(entry){
+    if (ICON_PICKER_EMPTY) return;
     const opt = document.createElement('option');
     opt.value = entry.file;
     opt.textContent = entry.label;
@@ -16704,6 +16888,7 @@
 
   function refreshShopAffordability(){
     if (activeTab !== 'shop') return;
+    rngRefreshShopButtons(); // THE RNG GAME upgrades
     const boostBtn = document.getElementById('buy-boost');
     if (boostBtn) { boostBtn.disabled = game.clicks < clickBoostCost(); boostBtn.textContent = 'Buy (' + clickBoostCost() + ')'; }
     const autoBtn = document.getElementById('buy-auto');
@@ -16806,24 +16991,36 @@
 
   let leaderboardCategory = 'global';
   let leaderboardCache = null;
-  let leaderboardAdminsCache = null;
+  let leaderboardBestCache = null;    // THE RNG GAME: the Rarest tab
+  let leaderboardBestLoading = false;
   let leaderboardFriendsCache = null;
   let leaderboardFriendsLoading = false;
 
   const LEADERBOARD_CATEGORIES = [
-    { id: 'global', label: 'Global' },
-    { id: 'champions', label: 'Champions' },
-    { id: 'friends', label: 'Friends' },
-    { id: 'admins', label: 'Admins' }
+    { id: 'global', label: 'Global' },       // most chips won from rolling
+    { id: 'champions', label: 'Champions' }, // the top 10 of Global
+    { id: 'rarest', label: 'Rarest' },       // best single roll
+    { id: 'friends', label: 'Friends' }
   ];
+
+  // THE RNG GAME: asks the api for RNG scores (never the Clicker Game scores).
+  // sort is "chips" or "best". usernames (optional) only returns those players.
+  async function rngFetchLeaderboard(sort, usernames){
+    try {
+      const payload = { action: 'getRngLeaderboard', sort: sort };
+      if (usernames) payload.usernames = usernames;
+      const result = await sheetRequest(payload);
+      return (result.success && Array.isArray(result.scores)) ? result.scores : [];
+    } catch (e) { return []; }
+  }
 
   function renderLeaderboardRows(entries){
     if (!entries || entries.length === 0) {
       return '<div class="empty-state">No scores yet.</div>';
     }
     return entries.map((entry, i) => {
-      const prestige = Number(entry.prestige || 0);
-      const hasPrestige = prestige > 0;
+      const hasPrestige = false; // no prestige hearts in the RNG leaderboard
+      const best = RNG_RARITIES.find(r => r.id === entry.bestRarity); // rarest roll badge
       return `
       <div class="leaderboard-row${entry.username === currentUsername ? ' me' : ''}${i === 0 ? ' rank-1' : i === 1 ? ' rank-2' : i === 2 ? ' rank-3' : ''}${hasPrestige ? ' has-prestige' : ''}" data-username="${entry.username}">
         <span class="leaderboard-rank">#${i + 1}</span>
@@ -16834,13 +17031,9 @@
         <span class="leaderboard-stats">
           <span class="leaderboard-clicks">
             <img src="${CHIP_ICON}" alt="Chips">
-            ${Number(entry.clicks || 0).toLocaleString()}
+            ${Number(entry.chips || 0).toLocaleString()}
           </span>
-          ${hasPrestige ? `
-          <span class="leaderboard-prestige">
-            <img src="images/ui/heart.png" alt="Prestige">
-            ${prestige.toLocaleString()}
-          </span>` : ''}
+          ${best ? `<span class="rng-best" style="--rng-best:${best.color}" title="Rarest roll: ${best.name}">${best.emojis[0]} ${best.name}</span>` : ''}
         </span>
       </div>
     `;
@@ -16850,7 +17043,7 @@
   function currentLeaderboardEntries(){
     if (leaderboardCategory === 'global') return leaderboardCache || [];
     if (leaderboardCategory === 'champions') return (leaderboardCache || []).slice(0, 10);
-    if (leaderboardCategory === 'admins') return leaderboardAdminsCache || [];
+    if (leaderboardCategory === 'rarest') return leaderboardBestCache || [];
     if (leaderboardCategory === 'friends') return leaderboardFriendsCache || [];
     return [];
   }
@@ -16863,34 +17056,9 @@
     try {
       const friendsResult = await sheetRequest({ action: 'getFriends', username: currentUsername });
       const friends = (friendsResult.success && friendsResult.friends) ? friendsResult.friends : [];
-      const accountResults = await Promise.all(
-        friends.map(f => sheetRequest({ action: 'getAccount', username: f.username }).catch(() => null))
-      );
-      const entries = [];
-      accountResults.forEach(res => {
-        if (res && res.success && res.account) {
-          entries.push({
-            username: res.account.username,
-            profileIcon: res.account.profileIcon,
-            auth: res.account.auth,
-            font: res.account.font,
-            profileFont: res.account.profileFont || '',
-            profileFrame: res.account.profileFrame || '',
-            clicks: res.account.clicks,
-            prestige: res.account.prestige
-          });
-        }
-      });
-      entries.push({
-        username: currentUsername,
-        profileIcon: currentProfileIcon,
-        auth: currentAuth,
-        font: currentFont,
-        clicks: game.clicks,
-        prestige: game.prestige || 0
-      });
-      entries.sort((a, b) => (Number(b.clicks) || 0) - (Number(a.clicks) || 0));
-      leaderboardFriendsCache = entries;
+      // you and your friends, ranked by RNG chips
+      const names = friends.map(f => f.username).concat(currentUsername);
+      leaderboardFriendsCache = await rngFetchLeaderboard('chips', names);
     } catch (e) {
       leaderboardFriendsCache = [];
     }
@@ -16910,10 +17078,23 @@
       });
     }
 
-    const entries = isFriendsLoading ? [] : currentLeaderboardEntries();
+    // THE RNG GAME: the Rarest tab loads its own list the first time it is opened
+    const isRarestLoading = leaderboardCategory === 'rarest' && leaderboardBestCache === null;
+    if (isRarestLoading && !leaderboardBestLoading) {
+      leaderboardBestLoading = true;
+      rngFetchLeaderboard('best').then(rows => {
+        leaderboardBestCache = rows;
+        leaderboardBestLoading = false;
+        renderLeaderboardList();
+      });
+    }
+
+    const entries = (isFriendsLoading || isRarestLoading) ? [] : currentLeaderboardEntries();
     const bodyHtml = isFriendsLoading
       ? '<div class="empty-state loading-state">Loading friends...</div>'
-      : renderLeaderboardRows(entries);
+      : isRarestLoading
+        ? '<div class="empty-state loading-state">Loading...</div>'
+        : renderLeaderboardRows(entries);
 
     list.innerHTML = `<div class="shop-category-bar">${categoryBar}</div>` + bodyHtml;
 
@@ -16941,17 +17122,18 @@
   async function renderLeaderboard(){
     list.innerHTML = '<div class="empty-state loading-state">Loading leaderboard...</div>';
     leaderboardFriendsCache = null;
+    leaderboardBestCache = null;
 
     try {
-      const result = await sheetRequest({ action: 'getLeaderboard' });
+      // THE RNG GAME: RNG scores only
+      const result = await sheetRequest({ action: 'getRngLeaderboard', sort: 'chips' });
 
       if (!result.success) {
         list.innerHTML = '<div class="empty-state">No scores yet.</div>';
         return;
       }
 
-      leaderboardCache = result.leaderboard || [];
-      leaderboardAdminsCache = result.admins || [];
+      leaderboardCache = result.scores || [];
       renderLeaderboardList();
     } catch (e) {
       list.innerHTML = '<div class="empty-state">Couldn\'t reach the database. Try again.</div>';
@@ -27775,6 +27957,11 @@ ${hasCode
       megaBoostOwned: source.megaBoostOwned || 0,
       turboClickerOwned: source.turboClickerOwned || 0,
       luckyCharmOwned: !!source.luckyCharmOwned,
+      // THE RNG GAME upgrades live in the local save (and in rng_scores through the api)
+      rngLuckLevel: Number(savedRaw && savedRaw.rngLuckLevel) || 0,
+      rngSpeedLevel: Number(savedRaw && savedRaw.rngSpeedLevel) || 0,
+      rngAutoRollerOwned: !!(savedRaw && savedRaw.rngAutoRollerOwned),
+      rngAutoRollerOn: !(savedRaw && savedRaw.rngAutoRollerOn === false),
       headStartOwned: source.headStartOwned || 0,
       prestigeMultOwned: source.prestigeMultOwned || 0,
       autoBuyerOwned: !!source.autoBuyerOwned,
@@ -32457,6 +32644,7 @@ ${hasCode
   function startGame(){
     loadGame();
     checkSymbolsHeadsUpOnLoad();
+    rngRestoreUpgrades(); // THE RNG GAME: get saved upgrades from the api
     if (game.amogusAlive === undefined) game.amogusAlive = game.amogusOwned;
     loadCustomAssets();
     applyOfflineEarnings();
