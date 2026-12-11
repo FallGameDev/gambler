@@ -18884,7 +18884,7 @@
      ====================================================== */
   // The market link is the api link with /api swapped for /market. It is worked out when it is
   // needed (not here) because SHEET_API_URL is set further down this file.
-  function marketApiUrl(){ return SHEET_API_URL.replace(/\/api\/?$/, '/market'); }
+  function marketApiUrl(){ return (SHEET_API_URL + '/market'); }
   const MARKET_PACK_COST = 500;      // Gems to make a pack (PACK_COST in the function)
   const MARKET_PACK_DISCOUNT = 0.9;  // a pack costs this much of its mods added up (PACK_DISCOUNT)
   const MARKET_PACK_MIN_MODS = 2;
@@ -24704,7 +24704,7 @@ ${hasCode
   const cgcLink = { open: false, listening: false, timer: null, startedAt: 0, busy: false, online: null, sentCode: null, steps: [], said: '', undo: null };
 
   // The connector link: the game's API link with "api" swapped for "mcp".
-  function cgcConnectorUrl(){ return SHEET_API_URL.replace(/\/api\/?$/, '/mcp'); }
+  function cgcConnectorUrl(){ return (SHEET_API_URL + '/mcp'); }
 
   // ADD TO CLAUDE (1.29.1): Claude has a special link that opens its "Add custom connector"
   // box with the name and connector link already typed in, so nothing has to be pasted.
@@ -25596,7 +25596,7 @@ ${hasCode
 
   // The link of the "uploads" function (the api link with /api swapped for /uploads).
   function uploadsApiUrl(){
-    return SHEET_API_URL.replace(/\/api\/?$/, '/uploads');
+    return (SHEET_API_URL + '/uploads');
   }
 
   // Reads a file and gives back just its base64 text (no "data:audio/mpeg;base64," at the front).
@@ -27670,16 +27670,18 @@ ${hasCode
   const FONT_KEY = 'fgd_last_font';
     // SUPABASE: URL of the Edge Function named "api" (Edge Functions > api shows it).
   // Replace YOUR-PROJECT-REF with the part before .supabase.co in your Project URL.
-  const SHEET_API_URL = 'https://ttofzdqwxfskjedvqxkm.supabase.co/functions/v1/api';
+  // THE RNG GAME: the ONE edge function this game talks to (see rng.ts). It has its own tables
+  // (rng.sql), so it never touches The Clicker Game's accounts. Features that are not built into it yet
+  // (chat, workshop, rooms, market, support...) are reached at /rng/<name> and answer "not available".
+  const SHEET_API_URL = 'https://ttofzdqwxfskjedvqxkm.supabase.co/functions/v1/rng';
 
-  // THE RNG GAME: the Clicker Game's own API. "Log In via Clicker" asks it to check a Clicker
-  // username and password. SHEET_API_URL above is this game's API (where RNG accounts live).
-  // They are the same address right now. Point SHEET_API_URL at the RNG project to split them.
+  // THE RNG GAME: The Clicker Game's own API. "Log In via Clicker" asks it to check a Clicker
+  // username and password. Nothing else in this game talks to it.
   const CLICKER_API_URL = 'https://ttofzdqwxfskjedvqxkm.supabase.co/functions/v1/api';
 
   // PASSWORD RESET (1.32.0): email + forgot-password live in a separate edge
   // function called "reset". Same server, /api swapped for /reset.
-  const RESET_API_URL = SHEET_API_URL.replace(/\/api\/?$/, '/reset');
+  const RESET_API_URL = (SHEET_API_URL + '/reset');
   async function resetRequest(payload){
     const res = await fetch(RESET_API_URL, {
       method: 'POST',
@@ -27711,7 +27713,7 @@ ${hasCode
       return await res.json();
     } catch (e) {
       // Shows why the API could not be reached. "Failed to fetch" usually means a wrong URL or a
-      // deployment that is not set to Anyone. "Unexpected token <" means a Google page came back
+      // function that still has Verify JWT turned on. "Unexpected token <" means a Google page came back
       // instead of JSON (sign in page or script error page).
       console.warn('API request failed (' + payload.action + '):', e && e.message ? e.message : e);
       throw e;
@@ -28406,7 +28408,7 @@ ${hasCode
      from "api". Until it is deployed, statuses are hidden and the two privacy
      switches cannot be saved. Notifications work without it.
      ====================================================== */
-  const SOCIAL_API_URL = SHEET_API_URL.replace(/\/api\/?$/, '/social');
+  const SOCIAL_API_URL = (SHEET_API_URL + '/social');
   const SOCIAL_PING_MS = 60 * 1000;   // how often an open game says "I am here"
   const SOCIAL_CACHE_MS = 30 * 1000;  // how long a looked-up status is reused before asking again
   const SOCIAL_STATUS_WORDS = { online: 'Online', busy: 'Busy', offline: 'Offline' };
@@ -29159,7 +29161,7 @@ ${hasCode
      Runs on the "support" edge function (supabase/functions/support/index.ts),
      which is separate from "api". Until it is deployed the button says so.
      ====================================================== */
-  const SUPPORT_API_URL = SHEET_API_URL.replace(/\/api\/?$/, '/support');
+  const SUPPORT_API_URL = (SHEET_API_URL + '/support');
   const SUPPORT_CREATOR_AUTH = 'cc';   // the auth that gets a Support button
   const SUPPORT_BUY_EVERY = 5;         // buy this many of one item, the creator gets 1
   const SUPPORT_MAX_SEND = 1000;       // most of one item sent in one request (same as MAX_AMOUNT in the function)
@@ -31847,13 +31849,20 @@ ${hasCode
 
   /* ---------- LOG IN VIA CLICKER ----------
      The player types their Clicker Game username and password.
-       1. If that name already has an account in this game, we log in here (password must match).
-       2. If not, we ask the Clicker Game to check the password. If it is right, we copy the
-          name, profile picture and password into a new account here, then log in. */
+       1. If that name already has an account in The RNG Game (the rng_accounts table), we log in here.
+          The password has to match.
+       2. If not, we ask the Clicker Game (the accounts table) to check the password. If it is right, we copy the
+          name, profile picture and password into a NEW rng_accounts row, then log in. */
   const clickerLoginUsername = document.getElementById('clicker-login-username-input');
   const clickerLoginPassword = document.getElementById('clicker-login-password-input');
   const clickerLoginSubmit = document.getElementById('clicker-login-submit');
   const clickerLoginError = document.getElementById('clicker-login-error');
+
+  // Turns an api answer into a short reason like " (api said: Missing column)" so problems can be found fast
+  function rngApiDetail(answer){
+    const reason = answer && (answer.error || answer.message || answer.msg);
+    return reason ? ' (api said: ' + String(reason).slice(0, 120) + ')' : '';
+  }
 
   function showClickerLoginError(text){
     clickerLoginError.textContent = text;
@@ -31882,7 +31891,8 @@ ${hasCode
         const clicker = await clickerRequest({ action: 'login', username: name, password: pw });
         if (clicker.error === 'banned') { showBanNotice(clicker.ban); return; }
         if (clicker.error || !clicker.success || !clicker.account) {
-          showClickerLoginError('Incorrect Clicker username or password.');
+          console.warn('Log in via Clicker: the Clicker API said no.', clicker); // for debugging
+          showClickerLoginError('Incorrect Clicker username or password.' + rngApiDetail(clicker));
           return;
         }
         const clickerAccount = clicker.account;
@@ -31914,7 +31924,8 @@ ${hasCode
         });
         // "taken" means the account was made a moment ago, so a normal log in below still works
         if (!created.success && created.error !== 'taken') {
-          showClickerLoginError("Something went wrong creating your account. Please try again.");
+          console.warn('Log in via Clicker: the RNG API could not create the account.', created); // for debugging
+          showClickerLoginError("Your Clicker login worked, but the account could not be created in The RNG Game." + rngApiDetail(created));
           return;
         }
         result = await sheetRequest({ action: 'login', username: clickerAccount.username, password: pw });
@@ -31922,12 +31933,14 @@ ${hasCode
 
       if (result.error === 'banned') { showBanNotice(result.ban); return; }
       if (result.error || !result.success) {
-        showClickerLoginError('Incorrect Clicker username or password.');
+        console.warn('Log in via Clicker: the RNG API refused the log in.', result); // for debugging
+        showClickerLoginError('Incorrect Clicker username or password.' + rngApiDetail(result));
         return;
       }
       enterGameWithAccount(result.account);
     } catch (e) {
-      showClickerLoginError("Couldn't reach the database. Try again.");
+      console.warn('Log in via Clicker: request failed.', e); // for debugging
+      showClickerLoginError("Couldn't reach the database. Try again." + (e && e.message ? ' (' + e.message + ')' : ''));
     } finally {
       clickerLoginSubmit.disabled = false;
       clickerLoginSubmit.textContent = 'Log In';
@@ -32725,7 +32738,7 @@ ${hasCode
 
      Adding a new upgrade to the game? If it is bought with Moneys and should be
      shared in a room, add its save key to ROOM_SHARED_KEYS. */
-  const ROOMS_API_URL = SHEET_API_URL.replace(/\/api\/?$/, '/rooms');
+  const ROOMS_API_URL = (SHEET_API_URL + '/rooms');
   const ROOM_SERVER_COST = 1000;  // Gems to open a server (same number as SERVER_COST in the function)
   const ROOM_RENT_COST = 250;     // Gems a server costs every month (same number as RENT_COST in the function)
   const ROOM_RENT_CHECK_MS = 10 * 60 * 1000; // how often the game checks on the bills of your servers
