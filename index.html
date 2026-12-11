@@ -31897,30 +31897,17 @@ ${hasCode
         }
         const clickerAccount = clicker.account;
 
-        // Copy the name, profile picture and password into a new account here.
+        // Copy ONLY the name, profile picture and password into a new account here.
         // (The favorite color and birthday come along because a new account needs them.)
+        // No chips, shop items, achievements or any other Clicker Game progress is copied:
+        // the new account starts with a blank score.
         const created = await sheetRequest({
           action: 'register',
           username: clickerAccount.username,
           password: pw,
           favColor: clickerAccount.favColor || '#6c5ce7',
           birthday: clickerAccount.birthday || { month: 1, day: 1 },
-          profileIcon: clickerAccount.profileIcon,
-          clicks: 0,
-          clickBoostOwned: 0,
-          autoClickerOwned: 0,
-          dvdOwned: 0,
-          amogusOwned: 0,
-          amogusAlive: 0,
-          musicPlayerOwned: false,
-          cursorsOwned: false,
-          bgOwned: false,
-          offlineEarningsOwned: false,
-          iconModifierOwned: false,
-          autoKillOwned: false,
-          noobOwned: 0,
-          auth: 'none',
-          font: 'Default'
+          profileIcon: clickerAccount.profileIcon
         });
         // "taken" means the account was made a moment ago, so a normal log in below still works
         if (!created.success && created.error !== 'taken') {
